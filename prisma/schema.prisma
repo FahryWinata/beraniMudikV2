@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/lib/generated-prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Event {
+  id                   Int           @id @default(autoincrement())
+  name                 String
+  startDate            DateTime
+  endDate              DateTime
+  isActive             Boolean       @default(false)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  cancellationDeadline DateTime?
+  departureDate        DateTime?
+  destinations         Destination[]
+  routes               Route[]
+  registrants          Registrant[]
+  tripLines            TripLine[]
+}
+
+model Destination {
+  id        Int      @id @default(autoincrement())
+  name      String
+  city      String?  // New: City/Region for routing
+  region    String? 
+  code      String?  @unique // New: Optional code e.g. "SBY", "JKT"
+  quota     Int      // Deprecated in favor of Route.quota
+  isOpen    Boolean  @default(true)
+  eventId   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  event     Event    @relation(fields: [eventId], references: [id])
+  
+  Armada    Armada[]
+  buses     Bus[]
+
+  // Relations for Routing
+  routesFrom     Route[]        @relation("RouteOrigin")
+  routesTo       Route[]        @relation("RouteDestination")
+  tripLineStops  TripLineStop[]
+  adminUsers     AdminUser[]
+}
+
+model Bus {
+  id            Int          @id @default(autoincrement())
+  name          String
+  nopol         String       @unique
+  seats         Int
+  destinationId Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  armadaId      Int?
+  transportGroupId Int?
+  status        String       @default("Aktif")
+  
+  Armada        Armada?      @relation(fields: [armadaId], references: [id])
+  transportGroup TransportGroup? @relation(fields: [transportGroupId], references: [id])
+  destination   Destination?  @relation(fields: [destinationId], references: [id])
+  registrants   Registrant[]
+  routes        Route[]
+}
+
+model Armada {
+  id            Int         @id @default(autoincrement())
+  name          String
+  address       String?
+  phone         String?
+  terminal      String?
+  status        Boolean     @default(true)
+  destinationId Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  buses           Bus[]
+  registrants     Registrant[]
+}
+
+model TransportGroup {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String   // e.g. "BUS"
+  routes    Route[]
+  buses     Bus[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Route {
+  id               Int            @id @default(autoincrement())
+  
+  // 1. Event Scope
+  eventId          Int            @default(1) // Default for migration
+  event            Event          @relation(fields: [eventId], references: [id])
+
+  // 2. Directional Edge
+  originId         Int
+  destinationId    Int
+  
+  // 3. Physical Carrier (Required)
+  transportGroupId Int            @default(1) // Default for migration
+  transportGroup   TransportGroup @relation(fields: [transportGroupId], references: [id])
+
+  // 4. Capacity Management
+  capacityTotal    Int            @default(0) // Total seats
+  capacityUsed     Int            @default(0) // Seats booked
+
+  // 🌟 Alokasi Kuota Khusus Admin Daerah (Offline)
+  quotaReserved    Int            @default(0) // Kuota yang dikunci admin daerah
+  quotaUsedManual  Int            @default(0) // Jumlah kursi yang sudah dipakai input manual
+  
+  // Legacy support (to be removed)
+  quota            Int            @default(0) 
+
+  // Specific Bus Assignment (Optional)
+  busId            Int?
+  bus              Bus?           @relation(fields: [busId], references: [id]) 
+
+  // 5. Metadata
+  price            Decimal        @default(0)
+  duration         Int?           // Minutes
+  departureDate    DateTime?      // Specific departure time
+  departurePoint   String?        // Titik keberangkatan / terminal
+  isActive         Boolean        @default(true) 
+  
+  origin           Destination    @relation("RouteOrigin", fields: [originId], references: [id])
+  destination      Destination    @relation("RouteDestination", fields: [destinationId], references: [id])
+  
+  segments         BookingSegment[]
+  tripLines        RouteTripLine[]
+  adminUsers       AdminUser[]
+  
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt  @default(now())
+
+  // 7. Indexes
+  @@index([eventId, originId])
+  @@index([eventId, destinationId])
+  @@unique([eventId, originId, destinationId, transportGroupId, busId])
+}
+
+model AppConfig {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
+
+enum BookingType {
+  FULL_TRIP
+  PARTIAL_TRIP
+  WAITING_LIST
+}
+
+enum BookingStatus {
+  Pending
+  Approved
+  Rejected
+  Reserved
+  Cancelled
+  Waiting
+}
+
+model Registrant {
+  id              String    @id @default(cuid())
+  nik             String
+  eventId         Int       @default(1)
+  nama            String
+  phone           String
+  email           String?
+  asal            String?
+  tujuan          String
+  
+  // Reverted to String to avoid data loss on existing records
+  status          String    @default("Pending") 
+  
+  // New field
+  bookingType     BookingType   @default(FULL_TRIP)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  ktpUrl          String?
+  kkUrl           String?
+  busId           Int?
+  bookingCode     String?
+  alamat_saat_ini String?
+  hubungan        String?   @default("Kepala Keluarga")
+  parentId        String?
+  tanggal_lahir   DateTime?
+  tempat_lahir    String?
+  seatNumber      String?
+  ticketCode      String?
+  jenisKelamin    String?
+  rejectionReason String?
+
+  // 🌟 Sumber Pendaftaran
+  registrationSource String   @default("ONLINE") // "ONLINE" | "OFFLINE_ADMIN"
+  inputByAdmin       String?  // Username admin yang menginput (e.g. 'admin_tolitoli')
+  
+  armadaId        Int?
+  
+  bus             Bus?      @relation(fields: [busId], references: [id])
+  armada          Armada?   @relation(fields: [armadaId], references: [id])
+  event           Event     @relation(fields: [eventId], references: [id])
+  
+  segments        BookingSegment[]
+  waitingListEntry WaitingList?
+
+  @@unique([nik, eventId])
+  @@index([status])
+  @@index([bookingCode])
+  @@index([eventId, status])
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model BookingSegment {
+  id           String     @id @default(cuid())
+  registrantId String
+  registrant   Registrant @relation(fields: [registrantId], references: [id])
+  
+  routeId      Int
+  route        Route      @relation(fields: [routeId], references: [id])
+  
+  sequence     Int        // 1=First Leg, 2=Second Leg...
+  
+  @@unique([registrantId, routeId])
+  @@index([routeId])
+}
+
+model WaitingList {
+  id               String        @id @default(cuid())
+  registrantId     String        @unique
+  registrant       Registrant    @relation(fields: [registrantId], references: [id])
+  
+  originId         Int
+  destinationId    Int
+  eventId          Int
+  
+  requiredRouteIds Int[]         // IDs of routes they need cleared
+  
+  status           String        @default("WAITING") // WAITING, NOTIFIED, EXPIRED, FULFILLED
+  createdAt        DateTime      @default(now())
+
+  @@index([eventId, originId, destinationId])
+}
+
+model TripLine {
+  id        Int            @id @default(autoincrement())
+  name      String
+  eventId   Int
+  event     Event          @relation(fields: [eventId], references: [id])
+  stops     TripLineStop[]
+  routes    RouteTripLine[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model TripLineStop {
+  id            Int         @id @default(autoincrement())
+  tripLineId    Int
+  tripLine      TripLine    @relation(fields: [tripLineId], references: [id], onDelete: Cascade)
+  destinationId Int
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  stopOrder     Int
+
+  @@unique([tripLineId, stopOrder])
+  @@unique([tripLineId, destinationId])
+}
+
+model RouteTripLine {
+  id         Int      @id @default(autoincrement())
+  routeId    Int
+  route      Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  tripLineId Int
+  tripLine   TripLine @relation(fields: [tripLineId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, tripLineId])
+}
+
+model AdminUser {
+  id            Int          @id @default(autoincrement())
+  username      String       @unique
+  password      String       @default("password123")
+  name          String
+  role          String       @default("ADMIN_DAERAH") // "SUPER_ADMIN" | "ADMIN_DAERAH" | "DUKCAPIL"
+  destinationId Int?
+  destination   Destination? @relation(fields: [destinationId], references: [id])
+  routeId       Int?
+  route         Route?       @relation(fields: [routeId], references: [id])
+  regionKeyword String?      // Keyword match (e.g. "banggai")
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
