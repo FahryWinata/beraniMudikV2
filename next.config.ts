@@ -4,8 +4,16 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     serverActions: {
-      bodySizeLimit: '20mb'
-    }
+      bodySizeLimit: '20mb',
+      allowedOrigins: [
+        'beranimudik.sultengprov.go.id',
+        'www.beranimudik.sultengprov.go.id',
+        'localhost:3030',
+        '127.0.0.1:3030',
+        'localhost:3000',
+        '127.0.0.1:3000',
+      ],
+    },
   },
   async headers() {
     return [

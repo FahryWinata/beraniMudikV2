@@ -18,13 +18,16 @@ export default async function DataPemudikPage({ searchParams }: { searchParams: 
     const search = params.search || '';
     const status = params.status || 'All';
     const tujuan = params.tujuan || 'All';
-    const eventId = params.eventId || 'All';
 
-    // Parallel fetch for optimal performance
-    const [statsData, tableData, events] = await Promise.all([
+    // Fetch events first to determine active event as default filter
+    const events = await getEventsAdmin();
+    const activeEvent = events.find((e: any) => e.isActive);
+    const defaultEventId = activeEvent ? String(activeEvent.id) : 'All';
+    const eventId = params.eventId || defaultEventId;
+
+    const [statsData, tableData] = await Promise.all([
         getDashboardStats(eventId),
         getRegistrants(page, 10, search, status, tujuan, false, true, eventId),
-        getEventsAdmin()
     ]);
 
     const defaultStats = { total: 0, totalMain: 0, totalFamily: 0, verified: 0 };
@@ -32,8 +35,9 @@ export default async function DataPemudikPage({ searchParams }: { searchParams: 
 
     // Serialize events to plain objects (remove non-serializable fields)
     const serializedEvents = JSON.parse(JSON.stringify(events)).map((e: any) => ({
-        id: e.id,
+        id: String(e.id),
         name: e.name,
+        isActive: Boolean(e.isActive),
     }));
 
     // Extract unique destination names for the filter
@@ -68,6 +72,7 @@ export default async function DataPemudikPage({ searchParams }: { searchParams: 
                 totalRegistrants={tableData.total}
                 events={serializedEvents}
                 destinations={uniqueDestinations}
+                defaultEventId={defaultEventId}
             />
         </div>
     );

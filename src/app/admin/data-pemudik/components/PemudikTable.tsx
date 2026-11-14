@@ -26,8 +26,9 @@ type PemudikTableProps = {
     currentPage: number;
     totalPages: number;
     totalRegistrants: number;
-    events: { id: string; name: string }[];
+    events: { id: string; name: string; isActive?: boolean }[];
     destinations?: string[];
+    defaultEventId?: string;
 };
 
 const STATUS_OPTIONS = [
@@ -37,7 +38,7 @@ const STATUS_OPTIONS = [
     { val: 'Rejected', label: 'Ditolak', icon: XCircle, color: 'text-red-500' },
 ];
 
-export default function PemudikTable({ initialData, currentPage, totalPages, totalRegistrants, events, destinations = [] }: PemudikTableProps) {
+export default function PemudikTable({ initialData, currentPage, totalPages, totalRegistrants, events, destinations = [], defaultEventId = 'All' }: PemudikTableProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const toast = useToast();
@@ -46,7 +47,7 @@ export default function PemudikTable({ initialData, currentPage, totalPages, tot
     const [search, setSearch] = useState(searchParams.get('search') || '');
     const [status, setStatus] = useState(searchParams.get('status') || 'All');
     const [tujuan, setTujuan] = useState(searchParams.get('tujuan') || 'All');
-    const [eventId, setEventId] = useState(searchParams.get('eventId') || 'All');
+    const [eventId, setEventId] = useState(searchParams.get('eventId') || defaultEventId);
 
     // UI State
     const [registrants, setRegistrants] = useState(initialData);
@@ -95,7 +96,7 @@ export default function PemudikTable({ initialData, currentPage, totalPages, tot
         if (newSearch) params.set('search', newSearch);
         if (newStatus !== 'All') params.set('status', newStatus);
         if (newTujuan !== 'All') params.set('tujuan', newTujuan);
-        if (newEventId !== 'All') params.set('eventId', newEventId);
+        if (newEventId && newEventId !== defaultEventId) params.set('eventId', newEventId);
         params.set('page', newPage.toString());
         router.push(`?${params.toString()}`, { scroll: false });
     };
@@ -164,11 +165,11 @@ export default function PemudikTable({ initialData, currentPage, totalPages, tot
         setSearch('');
         setStatus('All');
         setTujuan('All');
-        setEventId('All');
+        setEventId(defaultEventId);
         router.push('?page=1', { scroll: false });
     };
 
-    const hasActiveFilters = search || status !== 'All' || tujuan !== 'All' || eventId !== 'All';
+    const hasActiveFilters = search || status !== 'All' || tujuan !== 'All' || eventId !== defaultEventId;
 
     const getBase64ImageFromUrl = async (imageUrl: string): Promise<string | null> => {
         try {

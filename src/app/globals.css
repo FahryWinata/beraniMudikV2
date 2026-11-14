@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
     --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -86,4 +87,231 @@ h4,
 
 .label-modern {
     @apply text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] mb-2 flex items-center gap-2;
+}
+
+/* Admin Dark Mode (Animate UI Neutral Zinc Palette) */
+html.dark {
+    color-scheme: dark;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+.admin-shell.dark,
+.dark .admin-shell {
+    background-color: #09090b !important;
+    color: #fafafa !important;
+}
+
+.admin-shell.dark main,
+.dark .admin-shell main,
+.admin-shell.dark .bg-\[\#fcfcfd\],
+.dark .admin-shell .bg-\[\#fcfcfd\] {
+    background-color: #09090b !important;
+}
+
+.admin-shell.dark header,
+.dark .admin-shell header,
+.admin-shell.dark aside,
+.dark .admin-shell aside,
+.admin-shell.dark .bg-white,
+.dark .admin-shell .bg-white,
+.admin-shell.dark .bg-white\/80,
+.dark .admin-shell .bg-white\/80,
+.admin-shell.dark .bg-white\/90,
+.dark .admin-shell .bg-white\/90,
+.admin-shell.dark .bg-white\/95,
+.dark .admin-shell .bg-white\/95,
+.admin-shell.dark .glass-card,
+.dark .admin-shell .glass-card {
+    background-color: #111113 !important;
+}
+
+.admin-shell.dark .bg-slate-50,
+.dark .admin-shell .bg-slate-50,
+.admin-shell.dark .bg-slate-50\/80,
+.dark .admin-shell .bg-slate-50\/80,
+.admin-shell.dark .bg-slate-50\/50,
+.dark .admin-shell .bg-slate-50\/50,
+.admin-shell.dark .bg-slate-50\/30,
+.dark .admin-shell .bg-slate-50\/30,
+.admin-shell.dark .bg-slate-100,
+.dark .admin-shell .bg-slate-100,
+.admin-shell.dark .bg-slate-100\/80,
+.dark .admin-shell .bg-slate-100\/80 {
+    background-color: #18181b !important;
+}
+
+.admin-shell.dark .bg-slate-200,
+.dark .admin-shell .bg-slate-200 {
+    background-color: #27272a !important;
+}
+
+/* Pastel / Tinted surfaces converted to dark-translucent tints */
+.admin-shell.dark .bg-blue-50,
+.dark .admin-shell .bg-blue-50,
+.admin-shell.dark .bg-blue-50\/50,
+.dark .admin-shell .bg-blue-50\/50,
+.admin-shell.dark .bg-blue-50\/80,
+.dark .admin-shell .bg-blue-50\/80,
+.admin-shell.dark .bg-blue-100,
+.dark .admin-shell .bg-blue-100 {
+    background-color: rgba(59, 130, 246, 0.14) !important;
+}
+
+.admin-shell.dark .bg-emerald-50,
+.dark .admin-shell .bg-emerald-50,
+.admin-shell.dark .bg-emerald-50\/50,
+.dark .admin-shell .bg-emerald-50\/50,
+.admin-shell.dark .bg-emerald-100,
+.dark .admin-shell .bg-emerald-100,
+.admin-shell.dark .bg-green-50,
+.dark .admin-shell .bg-green-50,
+.admin-shell.dark .bg-green-100,
+.dark .admin-shell .bg-green-100 {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+.admin-shell.dark .bg-amber-50,
+.dark .admin-shell .bg-amber-50,
+.admin-shell.dark .bg-amber-50\/50,
+.dark .admin-shell .bg-amber-50\/50,
+.admin-shell.dark .bg-amber-100,
+.dark .admin-shell .bg-amber-100 {
+    background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+.admin-shell.dark .bg-purple-50,
+.dark .admin-shell .bg-purple-50,
+.admin-shell.dark .bg-purple-100,
+.dark .admin-shell .bg-purple-100,
+.admin-shell.dark .bg-indigo-50,
+.dark .admin-shell .bg-indigo-50 {
+    background-color: rgba(139, 92, 246, 0.14) !important;
+}
+
+.admin-shell.dark .bg-cyan-50,
+.dark .admin-shell .bg-cyan-50 {
+    background-color: rgba(6, 182, 212, 0.14) !important;
+}
+
+.admin-shell.dark .bg-red-50,
+.dark .admin-shell .bg-red-50,
+.admin-shell.dark .bg-rose-50,
+.dark .admin-shell .bg-rose-50 {
+    background-color: rgba(239, 68, 68, 0.14) !important;
+}
+
+/* Borders */
+.admin-shell.dark .border-slate-100,
+.dark .admin-shell .border-slate-100,
+.admin-shell.dark .border-slate-200,
+.dark .admin-shell .border-slate-200,
+.admin-shell.dark .border-slate-300,
+.dark .admin-shell .border-slate-300,
+.admin-shell.dark .border-slate-100\/50,
+.dark .admin-shell .border-slate-100\/50,
+.admin-shell.dark .divide-slate-100 > :not(:last-child),
+.dark .admin-shell .divide-slate-100 > :not(:last-child),
+.admin-shell.dark .divide-slate-200 > :not(:last-child),
+.dark .admin-shell .divide-slate-200 > :not(:last-child) {
+    border-color: #27272a !important;
+}
+
+.admin-shell.dark .border-blue-100,
+.dark .admin-shell .border-blue-100,
+.admin-shell.dark .border-blue-200,
+.dark .admin-shell .border-blue-200 {
+    border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+/* Typography Contrast */
+.admin-shell.dark .text-slate-950,
+.dark .admin-shell .text-slate-950,
+.admin-shell.dark .text-slate-900,
+.dark .admin-shell .text-slate-900,
+.admin-shell.dark .text-slate-800,
+.dark .admin-shell .text-slate-800 {
+    color: #fafafa !important;
+}
+
+.admin-shell.dark .text-slate-700,
+.dark .admin-shell .text-slate-700,
+.admin-shell.dark .text-slate-600,
+.dark .admin-shell .text-slate-600 {
+    color: #d4d4d8 !important;
+}
+
+.admin-shell.dark .text-slate-500,
+.dark .admin-shell .text-slate-500,
+.admin-shell.dark .text-slate-400,
+.dark .admin-shell .text-slate-400 {
+    color: #a1a1aa !important;
+}
+
+.admin-shell.dark .text-slate-300,
+.dark .admin-shell .text-slate-300 {
+    color: #71717a !important;
+}
+
+.admin-shell.dark .text-blue-950,
+.dark .admin-shell .text-blue-950,
+.admin-shell.dark .text-blue-900,
+.dark .admin-shell .text-blue-900,
+.admin-shell.dark .text-blue-800,
+.dark .admin-shell .text-blue-800,
+.admin-shell.dark .text-blue-700,
+.dark .admin-shell .text-blue-700 {
+    color: #93c5fd !important;
+}
+
+.admin-shell.dark .text-emerald-700,
+.dark .admin-shell .text-emerald-700,
+.admin-shell.dark .text-green-700,
+.dark .admin-shell .text-green-700 {
+    color: #6ee7b7 !important;
+}
+
+.admin-shell.dark .text-amber-700,
+.dark .admin-shell .text-amber-700 {
+    color: #fcd34d !important;
+}
+
+.admin-shell.dark .text-purple-700,
+.dark .admin-shell .text-purple-700 {
+    color: #d8b4fe !important;
+}
+
+.admin-shell.dark .text-red-700,
+.dark .admin-shell .text-red-700 {
+    color: #fca5a5 !important;
+}
+
+/* Inputs & Interactive States */
+.admin-shell.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark .admin-shell input:not([type="checkbox"]):not([type="radio"]),
+.admin-shell.dark select,
+.dark .admin-shell select,
+.admin-shell.dark textarea,
+.dark .admin-shell textarea {
+    background-color: #18181b !important;
+    border-color: #27272a !important;
+    color: #fafafa !important;
+}
+
+.admin-shell.dark input::placeholder,
+.dark .admin-shell input::placeholder,
+.admin-shell.dark textarea::placeholder,
+.dark .admin-shell textarea::placeholder {
+    color: #71717a !important;
+}
+
+.admin-shell.dark tr:hover,
+.dark .admin-shell tr:hover,
+.admin-shell.dark .hover\:bg-slate-50:hover,
+.dark .admin-shell .hover\:bg-slate-50:hover {
+    background-color: #18181b !important;
 }

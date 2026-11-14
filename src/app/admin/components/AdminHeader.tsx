@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LogOut, Menu, ChevronDown, User, Settings, Bell } from 'lucide-react';
+import { LogOut, Menu, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { UserRole } from '@/actions/auth';
+import ThemeToggle from './ThemeToggle';
 
 type AdminHeaderProps = {
     title: string;
@@ -58,12 +59,9 @@ export default function AdminHeader({ title, adminRegion = 'Admin', userRole, on
                 </div>
             </div>
 
-            <div className="flex items-center gap-4 sm:gap-6">
-                {/* 🔔 Notifications (Hidden on very small screens) */}
-                <button className="hidden sm:flex p-2.5 text-slate-400 hover:bg-slate-50 rounded-xl transition-all relative group">
-                    <Bell size={20} className="group-hover:scale-110 transition-transform" />
-                    <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
-                </button>
+            <div className="flex items-center gap-3 sm:gap-5">
+                {/* 🌙 Dark Mode Toggle */}
+                <ThemeToggle />
 
                 {/* 👤 User Profile Dropdown */}
                 <div className="relative" ref={dropdownRef}>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
     Bus,
@@ -10,17 +9,7 @@ import {
     X,
     Users,
     CheckCircle2,
-    Calendar,
-    Clock,
-    ShieldCheck,
-    Smartphone,
-    ArrowRight,
-    Phone,
-    Mail,
-    Facebook,
-    Instagram,
-    Loader2,
-    Ship
+    ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -31,7 +20,7 @@ interface LandingPageProps {
 export default function LandingPageClient({ initialStats }: LandingPageProps) {
     const [scrolled, setScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [realStats] = useState(initialStats);
+    const realStats = initialStats;
 
     const formatDate = (date: any) => {
         if (!date) return '-';
@@ -54,6 +43,19 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
+
+    const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+        e.preventDefault();
+        setIsMobileMenuOpen(false);
+        if (sectionId === 'beranda') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        const el = document.getElementById(sectionId);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
 
     return (
         <div className="min-h-screen bg-blue-50 font-sans selection:bg-blue-100 selection:text-blue-900">
@@ -78,15 +80,26 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
                     </div>
 
                     <div className="hidden md:flex items-center gap-8">
-                        {['Beranda', 'Kategori', 'Rekap Kuota', 'Tata Cara', 'Cek Status'].map((item) => (
-                            <a
-                                key={item}
-                                href={item === 'Cek Status' ? '/cek-status' : `#${item.toLowerCase().replace(' ', '-')}`}
-                                className="text-sm font-bold text-blue-700 hover:text-blue-500 transition-all hover:-translate-y-0.5"
-                            >
-                                {item}
-                            </a>
-                        ))}
+                        <a
+                            href="#beranda"
+                            onClick={(e) => scrollToSection(e, 'beranda')}
+                            className="text-sm font-bold text-blue-700 hover:text-blue-500 transition-all hover:-translate-y-0.5"
+                        >
+                            Beranda
+                        </a>
+                        <a
+                            href="#rekap-kuota"
+                            onClick={(e) => scrollToSection(e, 'rekap-kuota')}
+                            className="text-sm font-bold text-blue-700 hover:text-blue-500 transition-all hover:-translate-y-0.5"
+                        >
+                            Rekap Kuota
+                        </a>
+                        <Link
+                            href="/cek-status"
+                            className="text-sm font-bold text-blue-700 hover:text-blue-500 transition-all hover:-translate-y-0.5"
+                        >
+                            Cek Status
+                        </Link>
                         <Link
                             href="/register"
                             className="bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-xl shadow-blue-900/10 hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-2"
@@ -112,16 +125,27 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
                             exit={{ opacity: 0, y: -20 }}
                             className="absolute top-full left-0 w-full bg-white shadow-2xl border-b border-blue-100 flex flex-col p-4 gap-2 md:hidden"
                         >
-                            {['Beranda', 'Kategori', 'Rekap Kuota', 'Tata Cara', 'Cek Status'].map((item) => (
-                                <a
-                                    key={item}
-                                    onClick={() => setIsMobileMenuOpen(false)}
-                                    href={item === 'Cek Status' ? '/cek-status' : `#${item.toLowerCase().replace(' ', '-')}`}
-                                    className="px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-50 rounded-xl transition-all"
-                                >
-                                    {item}
-                                </a>
-                            ))}
+                            <a
+                                href="#beranda"
+                                onClick={(e) => scrollToSection(e, 'beranda')}
+                                className="px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-50 rounded-xl transition-all"
+                            >
+                                Beranda
+                            </a>
+                            <a
+                                href="#rekap-kuota"
+                                onClick={(e) => scrollToSection(e, 'rekap-kuota')}
+                                className="px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-50 rounded-xl transition-all"
+                            >
+                                Rekap Kuota
+                            </a>
+                            <Link
+                                href="/cek-status"
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className="px-4 py-3 text-sm font-bold text-blue-900 hover:bg-blue-50 rounded-xl transition-all"
+                            >
+                                Cek Status
+                            </Link>
                             <div className="pt-2 mt-2 border-t border-slate-100">
                                 <Link
                                     href="/register"
@@ -137,7 +161,7 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
             </nav>
 
             {/* Hero Section */}
-            <section className="relative pt-32 pb-16 lg:pt-40 lg:pb-24 overflow-hidden bg-white">
+            <section id="beranda" className="relative pt-32 pb-16 lg:pt-40 lg:pb-24 overflow-hidden bg-white scroll-mt-20">
                 <div className="absolute top-0 right-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-50/50 via-transparent to-transparent -z-10" />
 
                 <div className="container mx-auto px-4 md:px-8">
@@ -151,8 +175,8 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
                             <div className="relative aspect-[16/9] md:aspect-[21/9] rounded-[32px] overflow-hidden shadow-[0_20px_50px_rgba(30,58,138,0.15)] group">
                                 <div className="absolute inset-0 bg-blue-900/10 mix-blend-overlay z-10 pointer-events-none" />
                                 <img
-                                    src="/pimpinan.jpeg"
-                                    alt="Pimpinan"
+                                    src={realStats.heroImageUrl || '/pimpinan.jpeg'}
+                                    alt="Hero Berani Mudik"
                                     className="w-full h-full object-cover transform transition-transform duration-1000 group-hover:scale-[1.02] contrast-[1.05] brightness-[1.05]"
                                 />
                             </div>
@@ -177,7 +201,7 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
                                 BERANI <span className="block text-amber-500 not-italic tracking-normal mt-2">MUDIK GRATIS</span>
                             </h2>
                             <p className="text-lg md:text-2xl font-bold text-blue-800/60 uppercase tracking-widest">
-                                Liburan Hari Raya Tahun <span className="text-blue-600">{realStats.eventYear}</span>
+                                {realStats.eventName}
                             </p>
                         </motion.div>
                     </div>
@@ -219,124 +243,8 @@ export default function LandingPageClient({ initialStats }: LandingPageProps) {
                 </div>
             </section>
 
-            {/* Kategori Section */}
-            {(realStats.transportTypes?.includes('BUS') || realStats.transportTypes?.some((t: string) => ['KAPAL', 'SHIP', 'LAUT'].includes(t.toUpperCase()))) && (
-                <section id="kategori" className="py-24 bg-white relative overflow-hidden">
-                    <div className="container mx-auto px-4 md:px-8">
-                        <div className="text-center mb-16">
-                            <h2 className="text-3xl md:text-5xl font-black text-blue-950 uppercase tracking-tight mb-4">Pilih Jalur Mudik</h2>
-                            <p className="text-blue-800/50 font-medium text-lg uppercase tracking-widest italic">"Silakan pilih moda transportasi sesuai kebutuhan Anda"</p>
-                        </div>
-
-                        <div className={`grid grid-cols-1 ${realStats.transportTypes?.includes('BUS') && realStats.transportTypes?.some((t: string) => ['KAPAL', 'SHIP', 'LAUT'].includes(t.toUpperCase())) ? 'md:grid-cols-2' : 'max-w-2xl mx-auto'} gap-8 max-w-6xl mx-auto`}>
-                            {/* Angkutan Darat */}
-                            {realStats.transportTypes?.includes('BUS') && (
-                                <motion.div
-                                    initial={{ opacity: 0, x: -20 }}
-                                    whileInView={{ opacity: 1, x: 0 }}
-                                    whileHover={{ y: -10 }}
-                                    viewport={{ once: true }}
-                                    className="bg-white rounded-[40px] overflow-hidden shadow-[0_30px_60px_rgba(30,58,138,0.08)] border border-blue-50 group"
-                                >
-                                    <div className="relative aspect-[4/3] w-full">
-                                        <img src="/darat-vector.png" alt="Darat" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-blue-900/80 via-blue-900/20 to-transparent flex flex-col justify-end p-8">
-                                            <div className="flex items-center gap-3 mb-2">
-                                                <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl text-white">
-                                                    <Bus size={24} />
-                                                </div>
-                                                <p className="text-[10px] font-black text-blue-100 uppercase tracking-widest">Pusat Pendaftaran</p>
-                                            </div>
-                                            <h3 className="text-3xl font-black text-white uppercase tracking-tight">Angkutan Darat</h3>
-                                        </div>
-                                    </div>
-                                    <div className="p-8 space-y-6">
-                                        <div className="flex items-center gap-4 p-5 bg-blue-50/50 rounded-2xl border border-blue-100/50">
-                                            <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-blue-600">
-                                                <Calendar size={20} />
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Periode Pendaftaran</p>
-                                                <p className="text-sm font-black text-slate-900">
-                                                    {formatShortDate(realStats.registrationStart)} s/d {formatDate(realStats.registrationEnd)}
-                                                </p>
-                                                <p className="text-[9px] font-bold text-blue-400 uppercase mt-0.5">Sistem Pendaftaran Online 24 Jam</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-4 p-5 bg-amber-50/50 rounded-2xl border border-amber-100/50">
-                                            <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-amber-600">
-                                                <Clock size={20} />
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">Pemberangkatan</p>
-                                                <p className="text-sm font-black text-slate-900">{formatDate(realStats.departureDate)}</p>
-                                                <p className="text-[9px] font-bold text-amber-500/70 uppercase mt-0.5">Titik: Kantor Dishub Prov. Sulteng</p>
-                                            </div>
-                                        </div>
-                                        <Link href="/register" className="block w-full py-5 bg-blue-900 text-white rounded-[24px] font-black uppercase text-xs tracking-[0.2em] text-center hover:bg-blue-800 transition-all shadow-xl shadow-blue-900/10 active:scale-95">
-                                            Daftar Jalur Darat
-                                        </Link>
-                                    </div>
-                                </motion.div>
-                            )}
-
-                            {/* Angkutan Laut */}
-                            {realStats.transportTypes?.some((t: string) => ['KAPAL', 'SHIP', 'LAUT'].includes(t.toUpperCase())) && (
-                                <motion.div
-                                    initial={{ opacity: 0, x: 20 }}
-                                    whileInView={{ opacity: 1, x: 0 }}
-                                    whileHover={{ y: -10 }}
-                                    viewport={{ once: true }}
-                                    className="bg-white rounded-[40px] overflow-hidden shadow-[0_30px_60px_rgba(30,58,138,0.08)] border border-blue-50 group"
-                                >
-                                    <div className="relative aspect-[4/3] w-full">
-                                        <img src="/laut-vector.png" alt="Laut" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/80 via-indigo-900/20 to-transparent flex flex-col justify-end p-8">
-                                            <div className="flex items-center gap-3 mb-2">
-                                                <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl text-white">
-                                                    <Ship size={24} />
-                                                </div>
-                                                <p className="text-[10px] font-black text-indigo-100 uppercase tracking-widest">Pusat Pendaftaran</p>
-                                            </div>
-                                            <h3 className="text-3xl font-black text-white uppercase tracking-tight">Angkutan Laut</h3>
-                                        </div>
-                                    </div>
-                                    <div className="p-8 space-y-6">
-                                        <div className="flex items-center gap-4 p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
-                                            <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-indigo-600">
-                                                <Calendar size={20} />
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black text-indigo-100 uppercase tracking-widest mb-1">Periode Pendaftaran</p>
-                                                <p className="text-sm font-black text-slate-900">
-                                                    {formatShortDate(realStats.registrationStart)} s/d {formatDate(realStats.registrationEnd)}
-                                                </p>
-                                                <p className="text-[9px] font-bold text-indigo-400 uppercase mt-0.5">Sistem Pendaftaran Online 24 Jam</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-4 p-5 bg-rose-50/50 rounded-2xl border border-rose-100/50">
-                                            <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-rose-600">
-                                                <Clock size={20} />
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black text-rose-600 uppercase tracking-widest mb-1">Pemberangkatan</p>
-                                                <p className="text-sm font-black text-slate-900">{formatDate(realStats.departureDate)}</p>
-                                                <p className="text-[9px] font-bold text-rose-500/70 uppercase mt-0.5">Titik: Pelabuhan Utama</p>
-                                            </div>
-                                        </div>
-                                        <div className="w-full py-5 bg-slate-200 text-slate-400 rounded-[24px] font-black uppercase text-xs tracking-[0.2em] text-center">
-                                            Segera Hadir
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </div>
-                    </div>
-                </section>
-            )}
-
             {/* Rekap Kuota Section */}
-            <section id="rekap-kuota" className="py-24 bg-blue-950 text-white relative overflow-hidden">
+            <section id="rekap-kuota" className="py-24 bg-blue-950 text-white relative overflow-hidden scroll-mt-20">
                 <div className="container mx-auto px-4 md:px-8 relative z-10">
                     <div className="text-center mb-16 space-y-4 max-w-3xl mx-auto">
                         <h3 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white mt-4">Ketersediaan Kursi</h3>

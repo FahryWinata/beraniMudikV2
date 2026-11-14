@@ -31,9 +31,10 @@ const routeSchema = z.object({
 });
 
 // --- Location Actions ---
-export async function getLocations() {
+export async function getLocations(eventId?: number) {
     try {
         return await prisma.destination.findMany({
+            where: eventId ? { eventId } : undefined,
             orderBy: { name: 'asc' }
         });
     } catch (error) {
@@ -256,6 +257,63 @@ export async function getRoutes(eventId?: number, onlyActive: boolean = false) {
         return serializeForClient(routes);
     } catch (e) {
         return [];
+    }
+}
+
+export async function getRouteManagerInitialData(eventId?: number) {
+    try {
+        const events = await prisma.event.findMany({
+            select: {
+                id: true,
+                name: true,
+                isActive: true,
+                startDate: true,
+                endDate: true,
+                departureDate: true,
+                cancellationDeadline: true,
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        const activeEvent = events.find((e) => e.isActive);
+        const targetEventId = eventId ?? activeEvent?.id ?? events[0]?.id ?? null;
+
+        const [locations, routes, transportGroups, buses] = await Promise.all([
+            targetEventId
+                ? prisma.destination.findMany({
+                    where: { eventId: targetEventId },
+                    orderBy: { name: 'asc' },
+                })
+                : Promise.resolve([]),
+            targetEventId ? getRoutes(targetEventId) : Promise.resolve([]),
+            prisma.transportGroup.findMany({
+                select: { id: true, name: true, type: true },
+                orderBy: { name: 'asc' },
+            }),
+            prisma.bus.findMany({
+                select: { id: true, name: true, nopol: true, seats: true, transportGroupId: true },
+                orderBy: { name: 'asc' },
+            }),
+        ]);
+
+        return serializeForClient({
+            events,
+            selectedEventId: targetEventId,
+            locations,
+            routes,
+            transportGroups,
+            buses,
+        });
+    } catch (e) {
+        console.error('[getRouteManagerInitialData] Error:', e);
+        return {
+            events: [],
+            selectedEventId: null,
+            locations: [],
+            routes: [],
+            transportGroups: [],
+            buses: [],
+        };
     }
 }
 

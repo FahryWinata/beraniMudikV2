@@ -1,15 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
     ArrowRight, Edit, Trash2, Check, ChevronDown, Plus, MapPin,
     Bus, Ship, Search, Filter, Users, Zap,
     AlertCircle, CheckCircle, RefreshCw, X, Route, Navigation, Calendar,
     ChevronLeft, ChevronRight, Printer, RotateCcw, Download
 } from "lucide-react";
-import { getEventsAdmin } from '@/actions/quota';
-import { getLocations, getRoutes, upsertRoute, deleteRoute, getTransportGroups, toggleRouteStatus, getRouteRegistrants, syncRouteQuota } from '@/actions/route';
-import { getBuses } from '@/actions/bus';
+import { getLocations, getRoutes, getRouteManagerInitialData, upsertRoute, deleteRoute, toggleRouteStatus, getRouteRegistrants, syncRouteQuota } from '@/actions/route';
 import ConfirmationModal from './ConfirmationModal';
 import TripLineManager from './TripLineManager';
 import ManifestFilterModal from './ManifestFilterModal';
@@ -74,47 +72,47 @@ export default function RouteManager() {
     const [destinationFilter, setDestinationFilter] = useState('ALL');
     const [armadaFilter, setArmadaFilter] = useState('ALL');
     const itemsPerPage = 10;
+    const skipNextEventFetchRef = useRef(false);
 
     const loadData = async (silent: boolean | React.MouseEvent = false) => {
         const isSilent = typeof silent === 'boolean' ? silent : false;
         if (!isSilent) setIsLoading(true);
-        const [eventsData, gps, busesData] = await Promise.all([
-            getEventsAdmin(),
-            getTransportGroups(),
-            getBuses()
-        ]);
-        setEvents(eventsData);
-        setTransportGroups(gps);
-        setBuses(busesData);
-
-        let eventToFetch = selectedEventId;
-        if (!eventToFetch) {
-            const active = eventsData.find((e: any) => e.isActive);
-            if (active) eventToFetch = active.id;
-            else if (eventsData.length > 0) eventToFetch = eventsData[0].id;
+        try {
+            const data = await getRouteManagerInitialData(selectedEventId ?? undefined);
+            setEvents(data.events);
+            setTransportGroups(data.transportGroups);
+            setBuses(data.buses);
+            setLocations(data.locations);
+            setRoutes(data.routes);
+            if (!selectedEventId && data.selectedEventId) {
+                skipNextEventFetchRef.current = true;
+                setSelectedEventId(data.selectedEventId);
+            }
+        } finally {
+            if (!isSilent) setIsLoading(false);
         }
-
-        if (eventToFetch) {
-            if (!selectedEventId) setSelectedEventId(eventToFetch);
-            const [locs, rts] = await Promise.all([
-                getLocations(),
-                getRoutes(eventToFetch)
-            ]);
-            setLocations(locs.filter((l: any) => l.eventId === eventToFetch));
-            setRoutes(rts);
-        }
-        if (!isSilent) setIsLoading(false);
     };
 
     useEffect(() => { loadData(); }, []);
 
     useEffect(() => {
         if (!selectedEventId) return;
+        if (skipNextEventFetchRef.current) {
+            skipNextEventFetchRef.current = false;
+            return;
+        }
         const fetchDetails = async () => {
-            const locs = await getLocations();
-            setLocations(locs.filter((l: any) => l.eventId === selectedEventId));
-            const rts = await getRoutes(selectedEventId);
-            setRoutes(rts);
+            setIsLoading(true);
+            try {
+                const [locs, rts] = await Promise.all([
+                    getLocations(selectedEventId),
+                    getRoutes(selectedEventId)
+                ]);
+                setLocations(locs);
+                setRoutes(rts);
+            } finally {
+                setIsLoading(false);
+            }
         };
         fetchDetails();
         setCurrentPage(1);

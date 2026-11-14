@@ -18,6 +18,7 @@ import {
     Layers,
     ShieldCheck,
     UserCog,
+    Image as ImageIcon,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { UserRole } from '@/actions/auth';
@@ -77,6 +78,12 @@ const SIDEBAR_CONFIG: SidebarSection[] = [
     {
         title: 'Sistem',
         items: [
+            {
+                label: 'Tampilan Beranda',
+                href: '/admin/tampilan',
+                icon: ImageIcon,
+                roles: ['SUPER_ADMIN'],
+            },
             {
                 label: 'Pengaturan & Cadangan',
                 href: '/admin/pengaturan',

@@ -25,6 +25,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const [isDataLoading, setIsDataLoading] = useState(false);
     const [adminRegion, setAdminRegion] = useState('Admin');
     const [userRole, setUserRole] = useState<UserRole>('SUPER_ADMIN');
+    const [isDarkMode, setIsDarkMode] = useState(false);
 
     const isLoginPage = pathname === '/admin/login';
 
@@ -61,6 +62,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             return () => clearTimeout(timer);
         }
     }, [pathname, isLoginPage]);
+
+    // 🌙 Sync admin dark mode preference and clean up on unmount
+    useEffect(() => {
+        const saved = localStorage.getItem('admin_theme') === 'dark';
+        setIsDarkMode(saved);
+        document.documentElement.classList.toggle('dark', saved);
+
+        const handleThemeChange = (e: Event) => {
+            const detail = (e as CustomEvent<boolean>).detail;
+            setIsDarkMode(Boolean(detail));
+        };
+        window.addEventListener('admin-theme-change', handleThemeChange);
+        return () => {
+            window.removeEventListener('admin-theme-change', handleThemeChange);
+            document.documentElement.classList.remove('dark');
+        };
+    }, []);
 
     const handleLogout = async () => {
         try {
@@ -109,7 +127,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
         <ToastProvider>
             <LoadingContext.Provider value={{ setIsLoading: setIsDataLoading }}>
-                <div className="flex h-screen bg-[#fcfcfd] overflow-hidden font-sans">
+                <div className={`admin-shell ${isDarkMode ? 'dark' : ''} flex h-screen bg-[#fcfcfd] overflow-hidden font-sans`}>
                     {/* 🚌 DATABASE-SYNCED LAZY LOAD */}
                     <AnimatePresence>
                         {(isTransitioning || isDataLoading) && (
