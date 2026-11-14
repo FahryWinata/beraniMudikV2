@@ -20,14 +20,20 @@ import {
     FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getAllocationStatus, allocateQuotaForAdmin, releaseAllocatedQuota, createManualRegistrant } from '@/actions/quota-allocation';
+import { getAllocationStatus, allocateRouteGroupQuota, releaseRouteGroupQuota, createManualRegistrant } from '@/actions/quota-allocation';
 import { getEvents } from '@/actions/event';
 import { getCurrentAdmin, AdminUser } from '@/actions/auth';
 
 type RouteAllocation = {
     id: number;
+    groupKey: string;
+    eventId: number;
+    originId: number;
+    destinationId: number;
     origin?: string;
     destination?: string;
+    busCount: number;
+    busLabels?: string[];
     transportGroup?: string;
     bus?: string;
     capacityTotal: number;
@@ -127,7 +133,12 @@ export default function KuotaAlokasiPage() {
         setActionMessage(null);
 
         startTransition(async () => {
-            const res = await allocateQuotaForAdmin(allocatingRoute.id, Number(quotaAmount));
+            const res = await allocateRouteGroupQuota(
+                allocatingRoute.eventId,
+                allocatingRoute.originId,
+                allocatingRoute.destinationId,
+                Number(quotaAmount)
+            );
             if (res.success) {
                 setActionMessage({ type: 'success', text: res.message });
                 setAllocatingRoute(null);
@@ -145,7 +156,12 @@ export default function KuotaAlokasiPage() {
         setActionMessage(null);
 
         startTransition(async () => {
-            const res = await releaseAllocatedQuota(releasingRoute.id, Number(quotaAmount));
+            const res = await releaseRouteGroupQuota(
+                releasingRoute.eventId,
+                releasingRoute.originId,
+                releasingRoute.destinationId,
+                Number(quotaAmount)
+            );
             if (res.success) {
                 setActionMessage({ type: 'success', text: res.message });
                 setReleasingRoute(null);
@@ -172,7 +188,8 @@ export default function KuotaAlokasiPage() {
         formData.append('jenisKelamin', regForm.jenisKelamin);
         formData.append('alamat_saat_ini', regForm.alamat_saat_ini);
         formData.append('eventId', selectedEventId.toString());
-        formData.append('routeId', manualRegisterRoute.id.toString());
+        formData.append('originId', manualRegisterRoute.originId.toString());
+        formData.append('destinationId', manualRegisterRoute.destinationId.toString());
         if (familyMembers.length > 0) {
             formData.append('familyMembers', JSON.stringify(familyMembers));
         }
@@ -209,10 +226,12 @@ export default function KuotaAlokasiPage() {
 
     // Filter routes
     const filteredRoutes = routes.filter(r => {
-        const matchSearch = (r.destination?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            r.origin?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            r.transportGroup?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            r.bus?.toLowerCase().includes(searchQuery.toLowerCase()));
+        const q = searchQuery.toLowerCase();
+        const matchSearch = (r.destination?.toLowerCase().includes(q) ||
+            r.origin?.toLowerCase().includes(q) ||
+            r.transportGroup?.toLowerCase().includes(q) ||
+            r.bus?.toLowerCase().includes(q) ||
+            r.busLabels?.some(b => b.toLowerCase().includes(q)));
 
         // If admin daerah has region keyword, prioritize or allow filter
         return matchSearch;
@@ -403,7 +422,7 @@ export default function KuotaAlokasiPage() {
                                     const reservedRemaining = Math.max(0, r.quotaReservedRemaining);
 
                                     return (
-                                        <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
+                                        <tr key={r.groupKey || r.id} className="hover:bg-slate-50/60 transition-colors">
                                             <td className="px-5 py-4">
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-bold text-slate-800">{r.origin || 'Palu'}</span>
@@ -415,8 +434,10 @@ export default function KuotaAlokasiPage() {
                                                 <div className="flex items-center gap-2">
                                                     <Bus size={15} className="text-slate-400 shrink-0" />
                                                     <div className="min-w-0">
-                                                        <div className="font-semibold text-slate-800 truncate">{r.transportGroup || '-'}</div>
-                                                        <div className="text-[11px] text-slate-400">{r.bus || 'Plat Belum Diatur'}</div>
+                                                        <div className="font-semibold text-slate-800">{r.busCount} Armada Bus</div>
+                                                        <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
+                                                            {r.busLabels && r.busLabels.length > 0 ? r.busLabels.join(', ') : 'Belum ada bus'}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </td>

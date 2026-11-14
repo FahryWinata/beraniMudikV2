@@ -18,8 +18,9 @@ export default function EventManager() {
     // Form cloning options
     const [enableClone, setEnableClone] = useState(false);
     const [selectedCloneEventId, setSelectedCloneEventId] = useState<number | ''>('');
+    const [copyOrigins, setCopyOrigins] = useState(true);
     const [copyDestinations, setCopyDestinations] = useState(true);
-    const [copyRoutesAndBuses, setCopyRoutesAndBuses] = useState(true);
+    const [copyBuses, setCopyBuses] = useState(true);
 
     const loadEvents = async () => {
         setIsLoading(true);
@@ -35,7 +36,7 @@ export default function EventManager() {
     const handleCreate = async (formData: FormData) => {
         const res = await createEvent(null, formData);
         if (res.success) {
-            toast.success('Event Dibuat', 'Event mudik baru berhasil disimpan.');
+            toast.success('Event Dibuat', res.message || 'Event mudik baru berhasil disimpan.');
             setShowModal(false);
             loadEvents();
         } else {
@@ -291,7 +292,7 @@ export default function EventManager() {
                                         <div>
                                             <span className="block text-xs font-bold text-slate-800">Gunakan Data dari Event Sebelumnya</span>
                                             <span className="text-[11px] text-slate-500 leading-snug block mt-0.5">
-                                                Salin lokasi tujuan dan konfigurasi rute/armada bus tanpa input manual lagi.
+                                                Pilih data master (titik awal, tujuan, atau bus) yang ingin digunakan ulang tanpa input manual.
                                             </span>
                                         </div>
                                     </label>
@@ -308,15 +309,33 @@ export default function EventManager() {
                                                     onChange={(e) => setSelectedCloneEventId(Number(e.target.value))}
                                                     className="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                                                 >
-                                                    {events.map((ev) => (
-                                                        <option key={ev.id} value={ev.id}>
-                                                            {ev.name} ({ev._count?.destinations || ev.destinations?.length || 0} Lokasi • {ev._count?.routes || 0} Rute)
-                                                        </option>
-                                                    ))}
+                                                    {events.map((ev) => {
+                                                        const destList = ev.destinations || [];
+                                                        const originCount = destList.filter((d: any) => d.region === 'ORIGIN').length;
+                                                        const targetCount = destList.filter((d: any) => d.region !== 'ORIGIN').length;
+                                                        return (
+                                                            <option key={ev.id} value={ev.id}>
+                                                                {ev.name} ({originCount} Titik Awal • {targetCount} Tujuan)
+                                                            </option>
+                                                        );
+                                                    })}
                                                 </select>
                                             </div>
 
                                             <div className="space-y-1.5 pt-0.5">
+                                                <label className="flex items-center gap-2 cursor-pointer select-none">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="copyOrigins"
+                                                        checked={copyOrigins}
+                                                        onChange={(e) => setCopyOrigins(e.target.checked)}
+                                                        className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                                                    />
+                                                    <span className="text-xs font-semibold text-slate-700">
+                                                        Salin Titik Awal (Keberangkatan)
+                                                    </span>
+                                                </label>
+
                                                 <label className="flex items-center gap-2 cursor-pointer select-none">
                                                     <input
                                                         type="checkbox"
@@ -326,26 +345,26 @@ export default function EventManager() {
                                                         className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
                                                     />
                                                     <span className="text-xs font-semibold text-slate-700">
-                                                        Salin Titik Lokasi & Tujuan (Destinasi)
+                                                        Salin Tujuan (Destinasi)
                                                     </span>
                                                 </label>
 
                                                 <label className="flex items-center gap-2 cursor-pointer select-none">
                                                     <input
                                                         type="checkbox"
-                                                        name="copyRoutesAndBuses"
-                                                        checked={copyRoutesAndBuses}
-                                                        onChange={(e) => setCopyRoutesAndBuses(e.target.checked)}
+                                                        name="copyBuses"
+                                                        checked={copyBuses}
+                                                        onChange={(e) => setCopyBuses(e.target.checked)}
                                                         className="w-3.5 h-3.5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
                                                     />
                                                     <span className="text-xs font-semibold text-slate-700">
-                                                        Salin Rute & Penugasan Armada Bus
+                                                        Salin Bus / Armada
                                                     </span>
                                                 </label>
                                             </div>
 
                                             <p className="text-[10px] text-blue-700 bg-blue-50 p-2 rounded-lg font-medium leading-relaxed">
-                                                ✨ Seluruh rute dan armada disalin dengan kapasitas bersih (0 pendaftar), langsung aktif siap pakai untuk musim baru.
+                                                ✨ Hanya item master yang dicentang yang disiapkan untuk event baru (rute tidak disalin otomatis agar selalu sinkron dengan lokasi & tujuan event baru).
                                             </p>
                                         </div>
                                     )}

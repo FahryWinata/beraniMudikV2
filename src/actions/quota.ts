@@ -35,8 +35,9 @@ export async function createEvent(prevState: any, formData: FormData) {
 
         const copyFromEventIdRaw = formData.get('copyFromEventId');
         const copyFromEventId = copyFromEventIdRaw ? parseInt(copyFromEventIdRaw as string) : null;
+        const copyOrigins = formData.get('copyOrigins') === 'on' || formData.get('copyOrigins') === 'true';
         const copyDestinations = formData.get('copyDestinations') === 'on' || formData.get('copyDestinations') === 'true';
-        const copyRoutesAndBuses = formData.get('copyRoutesAndBuses') === 'on' || formData.get('copyRoutesAndBuses') === 'true';
+        const copyBuses = formData.get('copyBuses') === 'on' || formData.get('copyBuses') === 'true';
 
         const validation = eventSchema.safeParse(rawData);
         if (!validation.success) {
@@ -56,19 +57,48 @@ export async function createEvent(prevState: any, formData: FormData) {
                 data: validation.data
             });
 
+            let copiedOriginCount = 0;
             let copiedDestCount = 0;
-            let copiedRouteCount = 0;
+            let readyBusCount = 0;
 
             if (copyFromEventId) {
-                const oldToNewDestMap = new Map<number, number>();
+                if (copyOrigins) {
+                    const sourceOrigins = await tx.destination.findMany({
+                        where: {
+                            eventId: copyFromEventId,
+                            region: 'ORIGIN'
+                        }
+                    });
+
+                    for (const origin of sourceOrigins) {
+                        await tx.destination.create({
+                            data: {
+                                name: origin.name,
+                                city: origin.city,
+                                region: 'ORIGIN',
+                                code: origin.code ? `${origin.code}-ev${newEvent.id}` : null,
+                                quota: origin.quota,
+                                isOpen: origin.isOpen,
+                                eventId: newEvent.id
+                            }
+                        });
+                        copiedOriginCount++;
+                    }
+                }
 
                 if (copyDestinations) {
                     const sourceDestinations = await tx.destination.findMany({
-                        where: { eventId: copyFromEventId }
+                        where: {
+                            eventId: copyFromEventId,
+                            OR: [
+                                { region: null },
+                                { region: { not: 'ORIGIN' } }
+                            ]
+                        }
                     });
 
                     for (const dest of sourceDestinations) {
-                        const newDest = await tx.destination.create({
+                        await tx.destination.create({
                             data: {
                                 name: dest.name,
                                 city: dest.city,
@@ -79,51 +109,29 @@ export async function createEvent(prevState: any, formData: FormData) {
                                 eventId: newEvent.id
                             }
                         });
-                        oldToNewDestMap.set(dest.id, newDest.id);
                         copiedDestCount++;
                     }
                 }
 
-                if (copyRoutesAndBuses) {
-                    const sourceRoutes = await tx.route.findMany({
-                        where: { eventId: copyFromEventId }
+                if (copyBuses) {
+                    // Bus & TransportGroup bersifat master global (nopol unik), sehingga siap dipakai langsung tanpa duplikasi rute
+                    readyBusCount = await tx.bus.count({
+                        where: { status: 'Aktif' }
                     });
-
-                    for (const route of sourceRoutes) {
-                        const newOriginId = oldToNewDestMap.get(route.originId) || route.originId;
-                        const newDestId = oldToNewDestMap.get(route.destinationId) || route.destinationId;
-
-                        await tx.route.create({
-                            data: {
-                                eventId: newEvent.id,
-                                originId: newOriginId,
-                                destinationId: newDestId,
-                                transportGroupId: route.transportGroupId,
-                                busId: route.busId,
-                                capacityTotal: route.capacityTotal,
-                                capacityUsed: 0,
-                                quotaReserved: 0,
-                                quotaUsedManual: 0,
-                                quota: route.quota,
-                                price: route.price,
-                                duration: route.duration,
-                                departureDate: route.departureDate,
-                                departurePoint: route.departurePoint,
-                                isActive: true
-                            }
-                        });
-                        copiedRouteCount++;
-                    }
                 }
             }
 
-            return { newEvent, copiedDestCount, copiedRouteCount };
+            return { newEvent, copiedOriginCount, copiedDestCount, readyBusCount };
         });
 
         revalidatePath('/admin');
         let successMsg = 'Event berhasil dibuat.';
-        if (result.copiedDestCount > 0 || result.copiedRouteCount > 0) {
-            successMsg += ` Menyalin ${result.copiedDestCount} lokasi dan ${result.copiedRouteCount} rute penugasan armada dalam kondisi kuota bersih.`;
+        const parts: string[] = [];
+        if (result.copiedOriginCount > 0) parts.push(`${result.copiedOriginCount} titik awal`);
+        if (result.copiedDestCount > 0) parts.push(`${result.copiedDestCount} tujuan`);
+        if (result.readyBusCount > 0) parts.push(`${result.readyBusCount} armada bus siap pakai`);
+        if (parts.length > 0) {
+            successMsg += ` Data master disiapkan: ${parts.join(', ')}.`;
         }
         return { success: true, message: successMsg, eventId: result.newEvent.id };
     } catch (e: any) {
